@@ -7,7 +7,7 @@
 // horizons, buys dominating recent volume, several distinct buyers, and
 // enough real SOL reserve that a >=0.01 SOL order fits under the harness
 // cap of 1% of real reserve. Positions are deliberately small (probes
-// 0.015 SOL, strong signals up to 0.04 SOL against 10 SOL capital, at most
+// 0.015 SOL, strong signals 0.03 SOL against 10 SOL capital, at most
 // 5 open), exits are mechanical (take-profit / trailing / stop / time),
 // and a pacing rule lowers the entry bar into small "probe" trades when
 // the count of distinct round trips falls behind the pace needed for the
@@ -37,7 +37,8 @@ type HeldMeta = {
 const LAMPORTS = 1_000_000_000;
 const MAX_OPEN = 5;
 const MAX_ORDERS_PER_BATCH = 8;
-const MIN_BUY_SOL = 0.013; // guardrail round trip is >=0.01 SOL; keep margin
+const GUARDRAIL_MIN_ROUND_TRIP_SOL = 0.01; // counted round trips must be >= this
+const MIN_BUY_SOL = 0.013; // keep margin above the guardrail minimum above
 const PROBE_SOL = 0.015;
 const MEDIUM_SOL = 0.02;
 const STRONG_SOL = 0.03;
@@ -148,7 +149,7 @@ function desiredRoundTrips(elapsedSlots: number): number {
 
 function distinctInFlight(positions: Set<string>): number {
   const s = new Set<string>(roundTripped);
-  for (const m of positions) if ((buyQuoteByMint.get(m) ?? 0) >= 0.01 * LAMPORTS) s.add(m);
+  for (const m of positions) if ((buyQuoteByMint.get(m) ?? 0) >= GUARDRAIL_MIN_ROUND_TRIP_SOL * LAMPORTS) s.add(m);
   for (const m of pendingBuyMints) if (!roundTripped.has(m)) s.add(m);
   return s.size;
 }
@@ -301,7 +302,7 @@ function handleBatch(msg: any): any {
       }
     }
     if (f.status === "filled" && f.side === "sell") {
-      if ((buyQuoteByMint.get(f.mint) ?? 0) >= 0.01 * LAMPORTS) roundTripped.add(f.mint);
+      if ((buyQuoteByMint.get(f.mint) ?? 0) >= GUARDRAIL_MIN_ROUND_TRIP_SOL * LAMPORTS) roundTripped.add(f.mint);
       const s = mints.get(f.mint);
       if (s) s.cooldownUntil = slot + REENTRY_COOLDOWN_SLOTS;
     }
