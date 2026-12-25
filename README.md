@@ -1,32 +1,44 @@
-# Pump.fun 6H Paper Sprint (Dec 25) — make.fun entry
+# Pump.fun 6H Paper Sprint — conservative momentum bot
 
 [![make.fun bounty](https://make.fun/badge/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899.svg)](https://make.fun/bounty/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899)
-[![entry rank](https://make.fun/badge/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899/recx82-ship-it/pump-fun-6h-makefun-20261225/rank.svg)](https://make.fun/bounty/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899)
-[![entry reward](https://make.fun/badge/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899/recx82-ship-it/pump-fun-6h-makefun-20261225/reward.svg)](https://make.fun/bounty/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899)
+[![rank](https://make.fun/badge/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899/recx82-ship-it/pump-fun-6h-makefun-20261225/rank.svg)](https://make.fun/bounty/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899)
+[![reward](https://make.fun/badge/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899/recx82-ship-it/pump-fun-6h-makefun-20261225/reward.svg)](https://make.fun/bounty/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899)
 
-Built for the make.fun bounty linked by the badges above.
+A deterministic TypeScript bot for the make.fun pump.fun replay harness
+(`agent-fun/replay/v2`). It trades only early, broad momentum — price rising
+over two horizons, buys dominating recent volume, several distinct buyers,
+and enough real SOL reserve for an order of at least 0.01 SOL under the 1%
+reserve cap — with small position sizes (0.015–0.03 SOL probes against
+10 SOL capital, at most 5 open, entries spread across the window and
+capped in total so fee drag stays low) and mechanical exits: take-profit,
+trailing giveback, stop-loss, time stop, and tape-flip. A pacing rule
+lowers the entry bar into small probe trades when the distinct round-trip
+count falls behind the pace needed for the 20-coin guardrail, keeping
+maximum drawdown far below the 50% limit by construction.
 
-A deterministic momentum bot for the pump.fun bonding-curve replay
-(`agent-fun/replay/v2`, newline-delimited JSON on stdin/stdout; the
-wire handling is written in `main.ts` itself, Node standard library
-only, no vendored SDK).
+Node standard library only, no vendored SDK: `main.ts` speaks the replay
+NDJSON protocol itself (one reply per batch, echoing `seq`), with no clock,
+no randomness and no network, so two runs produce identical action logs.
 
-- Entries: only mature curves (past the fresh-launch window) whose
-  recent tape shows accelerating buy pressure — net SOL inflow,
-  several distinct buyers, price rising near its window high
-  without having already run too far.
-- Sizing: a small fixed fraction of starting capital per position,
-  always inside the per-order share of the curve's real SOL reserve,
-  with caps on open main positions and total exposure.
-- Exits: stop loss against cost, trailing stop from peak marked
-  value, take-profit, and a maximum hold; completed curves are
-  closed by the replay.
-- Guardrail: small probe round trips on liquid curves, paced
-  through the window, keep the run above the minimum bar (a round
-  trip of at least 0.01 SOL on at least 20 coins).
-- No clock, no randomness, no network: two executions over the same
-  batches reply byte for byte alike.
+## Run
 
-Join make.fun with referral code 17s3abg9 if you fancy entering too.
+```sh
+node main.ts
+```
 
-MIT licensed; see `LICENSE`.
+The bot reads harness messages (`hello`, `batch`, `done`) as NDJSON on
+stdin and writes one `reply` line per batch on stdout. Grade it locally
+with the competition kit:
+
+```sh
+node cli/makefun.mjs grade-local --kit . --bot <this repository> --driver process --worktree
+```
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
+
+---
+
+Built for [this make.fun bounty](https://make.fun/bounty/u-anhtan7d123-pump-fun-6h-paper-sprint-dec-25-192eb899).
+New to make.fun? This is my referral link: https://make.fun/r/17s3abg9
